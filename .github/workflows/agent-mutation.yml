@@ -78,11 +78,18 @@ jobs:
 
           COMMITTED: $COMMIT_SHA"
 
+      - name: Close successful issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE_NUMBER" --reason completed
+
       - name: Report failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMIT_SHA: ${{ steps.commit.outputs.commit_sha }}
           RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
         run: |
           if [ -f "$RESULT_FILE" ]; then
@@ -90,6 +97,14 @@ jobs:
           else
             DETAILS="REJECTED: workflow failed before a detailed mutation result was available."
           fi
-          gh issue comment "$ISSUE_NUMBER" --body "$DETAILS
+          if [ -n "$COMMIT_SHA" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "$DETAILS
 
-          No mutation commit was made by this workflow run."
+          COMMITTED: $COMMIT_SHA
+
+          WARNING: mutation committed, but issue reporting or closure failed; check the issue state."
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "$DETAILS
+
+          No mutation commit was confirmed by this workflow run; verify the branch before retrying."
+          fi
