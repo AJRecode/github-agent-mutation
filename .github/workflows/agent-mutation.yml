@@ -29,7 +29,7 @@ jobs:
           RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
         run: |
           if [ -z "$AUTHORIZED_ACTOR" ] || [ "$ACTOR" != "$AUTHORIZED_ACTOR" ]; then
-            echo "REJECTED: unauthorized actor '$ACTOR'. Expected '$AUTHORIZED_ACTOR'." > "$RESULT_FILE"
+            echo "REJECTED: unauthorized mutation requester." > "$RESULT_FILE"
             exit 1
           fi
 
