@@ -49,6 +49,8 @@ Run `python3 -m unittest system/scripts/tests/test_apply_mutation_whitespace.py`
 
 The current protocol edits one existing file at a time; it cannot create/delete files or atomically update multiple files. It checks the target blob, not an exact branch-head lease; Actions serializes its own runs and normal non-force pushes reject divergent branch updates. A GitHub issue is an audit trail, **not a private payload channel in a public repository**. Never put credentials or sensitive content in an issue. Actor authorization is a repository-level gate; it does not establish human approval of each proposed change. Review inputs and results independently. If workflow reporting fails, reconcile actual branch state before retrying. The standalone package does not include a repository-specific structural validator.
 
+**Notification noise:** Each mutation creates an issue comment for auditing, which can generate unwanted email notifications during frequent use.
+
 For agent guidance, see [GitHub Project Workflow](.agents/skills/github-project-workflow/SKILL.md) and [Persistence and Validation](.agents/skills/github-project-workflow/references/PersistenceAndValidation.md).
 
 License: see [LICENSE](LICENSE).
