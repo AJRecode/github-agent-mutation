@@ -1,0 +1,95 @@
+name: Agent Mutation POC
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+# Configure this repository variable with the single GitHub login allowed to submit mutation issues.
+# An unset value fails closed in the authorization step.
+env:
+  AUTHORIZED_ACTOR: ${{ vars.AGENT_MUTATION_AUTHORIZED_ACTOR }}
+
+concurrency:
+  group: agent-mutation-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  mutate:
+    if: startsWith(github.event.issue.title, '[agent-mutation]')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Authorize mutation requester
+        env:
+          ACTOR: ${{ github.actor }}
+          RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
+        run: |
+          if [ -z "$AUTHORIZED_ACTOR" ] || [ "$ACTOR" != "$AUTHORIZED_ACTOR" ]; then
+            echo "REJECTED: unauthorized actor '$ACTOR'. Expected '$AUTHORIZED_ACTOR'." > "$RESULT_FILE"
+            exit 1
+          fi
+
+      - name: Check out current default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Fast-forward to latest repository state
+        run: git pull --ff-only
+
+      - name: Apply bounded mutation
+        env:
+          MUTATION_REQUEST_JSON: ${{ github.event.issue.body }}
+          MUTATION_RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
+        run: python3 system/scripts/apply_mutation.py
+
+      - name: Validate diff
+        run: |
+          git diff --check
+          if git diff --exit-code --quiet; then
+            echo "REJECTED: mutation produced no repository change." > "${{ runner.temp }}/mutation-result.txt"
+            exit 1
+          fi
+
+      - name: Commit and push
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- .
+          git commit -m "Apply agent mutation from issue #${{ github.event.issue.number }}"
+          git push
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Report success
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMIT_SHA: ${{ steps.commit.outputs.commit_sha }}
+          RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
+        run: |
+          DETAILS="$(cat "$RESULT_FILE")"
+          gh issue comment "$ISSUE_NUMBER" --body "$DETAILS
+
+          COMMITTED: $COMMIT_SHA"
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RESULT_FILE: ${{ runner.temp }}/mutation-result.txt
+        run: |
+          if [ -f "$RESULT_FILE" ]; then
+            DETAILS="$(cat "$RESULT_FILE")"
+          else
+            DETAILS="REJECTED: workflow failed before a detailed mutation result was available."
+          fi
+          gh issue comment "$ISSUE_NUMBER" --body "$DETAILS
+
+          No mutation commit was made by this workflow run."
