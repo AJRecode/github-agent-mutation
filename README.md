@@ -1,6 +1,6 @@
 # github-agent-mutation
 
-File mutations for AI-assisted GitHub workflows.
+Safe file mutations for AI-assisted GitHub workflows.
 
 A small issue-triggered GitHub Actions workflow for bounded, revision-checked exact-text edits to existing files. It avoids asking an agent to reconstruct an entire file to change a small passage.
 
