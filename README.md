@@ -22,7 +22,13 @@ The mutation engine has been refined through months of practical use. This repos
 
 The mutation engine addresses the risks of whole-file replacement independently of the client or transport mechanism. Issue-based submission was introduced for clients that can create issues but cannot directly dispatch workflows.
 
-GitHub's Actions API supports direct workflow dispatch. GitHub's official MCP server also offers workflow-triggering capabilities; availability depends on the client, toolset and authentication. The built-in ChatGPT GitHub integration tested during development did not expose direct dispatch. Other clients, such as Claude Code, can use an appropriately configured GitHub MCP integration or authenticated GitHub CLI.
+GitHub's Actions API supports direct workflow dispatch. GitHub's official MCP server also offers workflow-triggering capabilities; availability depends on the client, toolset and authentication. Other clients, such as Claude Code, can use an appropriately configured GitHub MCP integration or authenticated GitHub CLI.
+
+**Verified ChatGPT compatibility (December 29, 2026):** Configure a custom GitHub MCP integration with the Actions-specific endpoint `https://api.githubcopilot.com/mcp/x/actions`. The general endpoint and built-in ChatGPT GitHub integration did not expose the workflow-dispatch tool in testing. Selecting the Actions toolset made `actions_run_trigger` (method `run_workflow`), `actions_list`, `actions_get` and `get_job_logs` available. Toolset selection controls which operations are exposed; OAuth authorization separately controls whether those operations are permitted. The authenticated connection needs permission to dispatch workflows in the target repository; GitHub's `notifications` scope was not required.
+
+A live ChatGPT session successfully dispatched the mutation workflow with `mutation_request`, verified workflow completion and the resulting commit, and independently read back the exact edited file. This demonstrates an end-to-end bounded mutation without an intermediary issue; compatibility may vary by client configuration and repository permissions.
+
+Related upstream work: [GitHub MCP server PR #3232 — Add patch-safe exact file update tool](https://github.com/github/github-mcp-server/pull/3232) proposes native bounded exact-text editing.
 
 Direct dispatch is preferred when available. Successful direct submissions create no issue; authorized direct runs that reach failure reporting create a diagnostic issue containing a run link and commit status, not the request payload. Unauthorized direct requests create no diagnostic issue. Issue-based submission remains a compatibility fallback and uses the same executor.
 
