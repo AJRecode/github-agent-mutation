@@ -1,5 +1,7 @@
 # github-agent-mutation
 
+<!-- Proposal-196 temporary mutation verification -->
+
 Safe file mutations for AI-assisted GitHub workflows.
 
 A small GitHub Actions workflow supporting direct dispatch and issue-triggered submission for bounded, revision-checked exact-text edits to existing files. It avoids asking an agent to reconstruct an entire file to change a small passage.
